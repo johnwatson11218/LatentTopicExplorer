@@ -31,6 +31,9 @@ def index():
 
     topics_and_documents = get_topics_and_documents( conn )
     serverData = get_document_coords( conn,  topics_and_documents )
+    # right here I want to post process this server data so that rather than all the points and all the colors, 
+    # I replace it with a simplier data set that , per topic, averages the (x,y) coordinates and sizes into a 
+    # made up document takes the color or the topic and sits computed p.
     conn.close()
     return render_template( 'index.html',  topics_and_documents = topics_and_documents[0:10],  serverData = serverData )
 
