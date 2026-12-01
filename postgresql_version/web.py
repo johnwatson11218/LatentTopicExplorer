@@ -35,7 +35,7 @@ def index():
     # I replace it with a simplier data set that , per topic, averages the (x,y) coordinates and sizes into a 
     # made up document takes the color or the topic and sits computed p.
     conn.close()
-    return render_template( 'index.html',  topics_and_documents = topics_and_documents[0:10],  serverData = serverData )
+    return render_template( 'index.html',  topics_and_documents = topics_and_documents[0:],  serverData = serverData )
 
 
 @app.route( "/topic/<id>")

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,111 +10,110 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 
     <style>
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
 
-        body{
-            display : grid;
-            grid-template-columns: repeat(3, 1fr);
-            grid-auto-rows: minmax(100px, auto);
+        #content {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr) 340px;
+            grid-template-rows: minmax(0, 1fr);
+            /* one row, fills the height */
             gap: 16px;
+            height: 100vh;
+            box-sizing: border-box;
         }
 
-        .A { 
-            grid-column : 1 / 4;
+        #nav,
+        #detail {
+            overflow-y: auto;
+            /* your topic list is long */
+            min-height: 0;
         }
 
-      /*  #chartDiv { min-width: 0; height: 100%; } */
+        #chartDiv {
+            min-width: 0;
+            min-height: 0;
+        }
 
+        #header { 
+            grid-column: 1 / -1;
+        }
     </style>
 </head>
+
 <body>
 
-        <div class="A">The header, eventuall a place for title and display of key stats and link to documnt import control</div>
+    <div class="header">The header, eventuall a place for title and display of key stats and link to documnt import control</div>
 
-
-      <div>
-           <table>
-                <tr><td>Topics and Documents</td></tr>
-           
+    <div id="content">
+        <div id="nav">
+            <h2>Categories</h2>
+            <ol>
                 {% for category in topics_and_documents %}
-                        <tr><td>
-                                <!--  -->
-                                <a href="{{ url_for('topic', id=category.id) }}"  hx-get="/topic/{{category.id}}" hx-target="#detail" hx-push-url="true">{{ category.label }}</a>
-                            </td>
-                            <!--
-                            <td>
-                                <ol>
-                                    {% for document in category.documents %}
-                                        <li><a href="{{ url_for('document', id=document.id) }}">{{ document.filename }}</a></li>
-                                    {% endfor %}
-                                </ol>
-                            </td>
-                            -->
-                        </tr>
+                <li><a href="{{ url_for('topic', id=category.id) }}" hx-get="/topic/{{category.id}}" hx-target="#detail"
+                        /*hx-push-url="true" * />{{ category.label }}</a></li>
                 {% endfor %}
-            </table>
-      </div>
+            </ol>
+        </div>
+        <div id="chartDiv"></div>
+        <div id="detail">Detail Pane</div>
+    </div>
 
-      <div id="chartDiv"></div>
 
-      <div id="detail">The focus of the page </div>
-
-<!--
-   
-
-    
--->
-
-    
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const serverData = {{ serverData | safe }};
+            const serverData = {{ serverData | safe
+        }};
 
-            Plotly.newPlot('chartDiv', [{
-                x: serverData.x,
-                y: serverData.y,
-                mode: 'markers',
-                type: 'scatter',
-                text: serverData.labels,
-                hoverinfo: 'text',
-                marker: { size: serverData.sizes, color: serverData.colors }
-            }], {
-                autosize: true,
-                margin: { l: 10, r: 10, t: 10, b: 10 },
-                paper_bgcolor: 'rgba(0,0,0,0)',
-                plot_bgcolor: 'rgba(0,0,0,0)',
-                xaxis: { visible: false },
-                yaxis: { visible: false },
-                showlegend: false,
-                dragmode: 'pan'
-            }, {
-                responsive: true,
-                scrollZoom: true,
-                displayModeBar: true,
-                displaylogo: false,
-                modeBarButtonsToRemove: ['select2d', 'lasso2d']
-            });
+        Plotly.newPlot('chartDiv', [{
+            x: serverData.x,
+            y: serverData.y,
+            mode: 'markers',
+            type: 'scatter',
+            text: serverData.labels,
+            hoverinfo: 'text',
+            marker: { size: serverData.sizes, color: serverData.colors }
+        }], {
+            autosize: true,
+            margin: { l: 10, r: 10, t: 10, b: 10 },
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            xaxis: { visible: false },
+            yaxis: { visible: false },
+            showlegend: false,
+            dragmode: 'pan'
+        }, {
+            responsive: true,
+            scrollZoom: true,
+            displayModeBar: true,
+            displaylogo: false,
+            modeBarButtonsToRemove: ['select2d', 'lasso2d']
+        });
 
-            document.getElementById('chartDiv').on('plotly_click', function (data) {
-                const point = data.points[0];
-                if (!point) return;
-                window.location.href = '/document/' + serverData.ids[point.pointIndex];
-            });
+        document.getElementById('chartDiv').on('plotly_click', function (data) {
+            const point = data.points[0];
+            if (!point) return;
+            window.location.href = '/document/' + serverData.ids[point.pointIndex];
+        });
         });
 
         function smoothZoom(xRange, yRange) {
-  Plotly.animate(chartDiv, {
-    layout: {
-      xaxis: { range: xRange },
-      yaxis: { range: yRange }
-    }
-  }, {
-    transition: {
-      duration: 600,
-      easing: 'cubic-in-out'
-    }
-  });
-}
+            Plotly.animate(chartDiv, {
+                layout: {
+                    xaxis: { range: xRange },
+                    yaxis: { range: yRange }
+                }
+            }, {
+                transition: {
+                    duration: 600,
+                    easing: 'cubic-in-out'
+                }
+            });
+        }
     </script>
-  
 </body>
+
 </html>
