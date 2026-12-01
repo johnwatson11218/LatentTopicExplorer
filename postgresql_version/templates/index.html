@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Flask App</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js"></script>
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 
     <style>
@@ -35,7 +36,8 @@
            
                 {% for category in topics_and_documents %}
                         <tr><td>
-                                <a href="{{ url_for('topic', id=category.id) }}">{{ category.label }}</a>
+                                <!--  -->
+                                <a href="{{ url_for('topic', id=category.id) }}"  hx-get="/topic/{{category.id}}" hx-target="#detail" hx-push-url="true">{{ category.label }}</a>
                             </td>
                             <!--
                             <td>
@@ -52,7 +54,8 @@
       </div>
 
       <div id="chartDiv"></div>
-      <div>The focus of the page </div>
+
+      <div id="detail">The focus of the page </div>
 
 <!--
    
