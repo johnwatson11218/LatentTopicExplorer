@@ -38,7 +38,7 @@
             min-height: 0;
         }
 
-        #header { 
+        #header {
             grid-column: 1 / -1;
         }
     </style>
@@ -46,10 +46,13 @@
 
 <body>
 
-    <div class="header">The header, eventuall a place for title and display of key stats and link to documnt import control</div>
+    <div class="header" style="text-align: center;">
+        <h1>Latent Topic Corpus Explorer</h1>
+    </div>
 
     <div id="content">
         <div id="nav">
+            <a href="/">/Reset</a>
             <h2>Categories</h2>
             <ol>
                 {% for category in topics_and_documents %}
@@ -59,7 +62,7 @@
             </ol>
         </div>
         <div id="chartDiv"></div>
-        <div id="detail">Detail Pane</div>
+        <div id="detail"></div>
     </div>
 
 
@@ -67,6 +70,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             const serverData = {{ serverData | safe
         }};
+        document.serverData = serverData;
 
         Plotly.newPlot('chartDiv', [{
             x: serverData.x,
@@ -113,6 +117,18 @@
                 }
             });
         }
+
+        document.body.addEventListener("htmx:afterSwap", () => {
+            const bounding_box = document.querySelector('#bounding_box').innerText;
+            data_list = eval(bounding_box);
+            smoothZoom([data_list[0], data_list[1]], [data_list[2], data_list[3]]);
+
+            Plotly.restyle('chartDiv', {
+                'marker.size': [20] ,
+                'marker.color': [ 'red' ]
+                
+            });
+        });
     </script>
 </body>
 

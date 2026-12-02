@@ -43,8 +43,15 @@ def topic( id ):
     conn = get_db_connection()
     topic_data = get_topic_data( conn, id )
     serverData = get_document_coords( conn, get_topics_and_documents( conn ) ,  id  )
+    # rather than this call just calc the bounding box into a new var that
+    # goes into the topic.template , just 4 vars in a list 
+    l = min(serverData['x'])
+    r = max( serverData['x'])
+    b = min( serverData['y'])
+    t = max( serverData['y']) 
+    
     conn.close()
-    return render_template( 'topic.html', topic_data = topic_data, serverData = serverData )
+    return render_template( 'topic.html', topic_data = topic_data, bounding_box = [l,r,b,t] )
 
 @app.route( "/document/<id>")
 def document( id ):
