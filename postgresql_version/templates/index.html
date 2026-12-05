@@ -49,15 +49,15 @@
     <div class="header" style="text-align: center;">
         <h1>Latent Topic Corpus Explorer</h1>
     </div>
+    <div class="header"> <a href="/">/Reset</a> </div>
 
     <div id="content">
         <div id="nav">
-            <a href="/">/Reset</a>
+           
             <h2>Categories</h2>
             <ol>
                 {% for category in topics_and_documents %}
-                <li><a href="{{ url_for('topic', id=category.id) }}" hx-get="/topic/{{category.id}}" hx-target="#detail"
-                        /*hx-push-url="true" * />{{ category.label }}</a></li>
+                <li><a href="{{ url_for('topic', id=category.id) }}" hx-get="/topic/{{category.id}}" hx-target="#detail" hx-push-url="true" >{{ category.label }}</a></li>
                 {% endfor %}
             </ol>
         </div>
@@ -125,7 +125,7 @@
 
             Plotly.restyle('chartDiv', {
                 'marker.size': [20] ,
-                'marker.color': [ 'red' ]
+                //'marker.color': [ 'grey' ]
                 
             });
         });
