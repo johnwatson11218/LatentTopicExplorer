@@ -14,7 +14,7 @@ def get_db_connection(
     port: int = 5432,
     dbname: str = "second_brain",
     user: str = "postgres",
-    password: str = "test_case",
+    password: str = "almost",
                    
 ) -> PGConnection:
     return  psycopg2.connect(
