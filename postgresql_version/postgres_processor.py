@@ -41,6 +41,10 @@ def init_db(
     
     # this only needs to be done once per installation of postgresql after the pg-vector extension
     # is installed. I installed the extension at the operating system level w/ sudo apt install postgresql-16-pgvector(sp?)
+    
+                        
+                        # alter table documents add column if not exists size int default 0;
+
     cur.execute( "CREATE EXTENSION IF NOT EXISTS vector")
     
     cur.execute("""
@@ -49,10 +53,15 @@ def init_db(
             filename    TEXT NOT NULL UNIQUE,            
             file_size   INTEGER,
             inserted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            embedding   vector(384)
+            embedding   vector(384), 
+            size int default 0, 
+            logically_deleted bool default false, 
+            total_terms int default 0, 
+            total_pages int default 0
         )
     """)
 
+#                         alter table pages add column if not exists  page_size int generated always as (length( extracted_text )) stored;
     cur.execute("""
         CREATE TABLE IF NOT EXISTS pages (
             id             SERIAL PRIMARY KEY,
@@ -61,7 +70,8 @@ def init_db(
             extracted_text TEXT,
             page_number    INTEGER NOT NULL,
             inserted_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            embedding      vector(384)
+            embedding      vector(384), 
+            page_size int generated always as ( length( extracted_text )) stored
         )
     """)
 
@@ -95,7 +105,8 @@ def init_db(
     cur.execute("""
         CREATE TABLE IF NOT EXISTS categories (
             id    SERIAL PRIMARY KEY,
-            label TEXT
+            label TEXT, 
+            color varchars
         )
     """)
 
@@ -126,6 +137,56 @@ def init_db(
                     CREATE INDEX if not exists idx_queue_pending ON pipeline_queue (step, status) 
                     WHERE status = 'pending'
                 """)
+
+    cur.execute(""" 
+                    CREATE OR REPLACE PROCEDURE run_enqueue_available_work()
+                            LANGUAGE plpgsql
+                            AS $$
+                            BEGIN
+                                -- Document-level work
+                                INSERT INTO pipeline_queue (document_id, step)
+                                SELECT d.id, 'split'
+                                FROM documents d
+                                WHERE NOT EXISTS (SELECT 1 FROM pages p WHERE p.document_id = d.id)
+                                ON CONFLICT (document_id, step) WHERE page_id IS NULL
+                                DO NOTHING;
+
+                                -- Page-level: extract_text
+                                INSERT INTO pipeline_queue (document_id, page_id, step)
+                                SELECT p.document_id, p.id, 'extract_text'
+                                FROM pages p
+                                WHERE p.extracted_text IS NULL
+                                ON CONFLICT ( page_id, step) WHERE page_id IS NOT NULL
+                                DO NOTHING;
+
+                                -- Page-level: embed
+                                INSERT INTO pipeline_queue (document_id, page_id, step)
+                                SELECT p.document_id, p.id, 'embed'
+                                FROM pages p
+                                WHERE p.extracted_text IS NOT NULL
+                                AND p.embedding IS NULL
+                                ON CONFLICT ( page_id, step) WHERE page_id IS NOT NULL
+                                DO NOTHING;
+                            END;
+                            $$;
+                """)
+
+    cur.execute("""
+                CREATE TABLE if not exists page_terms_llm (
+                    page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+                    term_id INTEGER NOT NULL REFERENCES terms(id),
+                    count INTEGER NOT NULL,  -- term frequency on this page
+                    PRIMARY KEY (page_id, term_id)
+                );
+            """)
+    
+    cur.execute("""
+            CREATE INDEX if not exists idx_page_terms_page ON page_terms_llm(page_id);
+        """)    
+    
+    cur.execute("""
+            CREATE INDEX if not exists idx_page_terms_term ON page_terms_llm(term_id);    
+        """)
     
     conn.commit()
     cur.close()
@@ -395,9 +456,6 @@ def embed_single_page( page_id, conn ):
                         from pages p group by p.document_id) as ps( document_id, embedding ) where id = ps.document_id;  
                         
                         
-                        alter table pages add column if not exists  page_size int generated always as (length( extracted_text )) stored;
-                        
-                        alter table documents add column if not exists size int default 0;
                         
                         update documents d set size = sub.x 
                         from ( select p.document_id, sum( length( p.extracted_text ) ) as x from pages p group by p.document_id ) sub
@@ -635,9 +693,9 @@ def enqueue_embeddings(conn):
 
 init_db()
 
-# conn = get_db_connection()
-# scan_folder( conn, "static/books/" ) 
-# conn.close()
+conn = get_db_connection()
+scan_folder( conn, "static/books/" ) 
+conn.close()
 
 for i in range( 5 ):
     conn = get_db_connection()
