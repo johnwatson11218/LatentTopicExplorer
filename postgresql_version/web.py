@@ -96,7 +96,7 @@ def get_page_data( conn, document_id, page_number ):
 def get_topics_and_documents( conn ):
     cur = conn.cursor()
     cur.execute( """
-                        select c.id , c.label , dc.color , count( dc.* )    from categories c, document_categories dc where c.id = dc.category_id group by c.id, c.label, dc.color order by 4 desc 
+                        select c.id , c.label , c.color , count( dc.* )    from categories c, document_categories dc where c.id = dc.category_id group by c.id, c.label, c.color order by 4 desc 
                 """)
     categories = [Category( r[0], r[1],r[2]) for r in cur.fetchall()] 
     [ c.get_documents( conn ) for c in categories ]

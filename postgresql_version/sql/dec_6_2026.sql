@@ -124,7 +124,15 @@ where sub.id = tf.id --> 1 min 51 seconds
 -------------------- stopping here for now, will attempt mini run
 ------------------------
 
+/*-- document embeddings
+CREATE TABLE doc_embedding AS
+SELECT document_id, l2_normalize(avg(embedding)) AS embedding   -- l2_normalize needs pgvector 0.7+
+FROM pages GROUP BY document_id;
 
+ALTER TABLE doc_embedding
+    ALTER COLUMN embedding TYPE vector(384);
+
+CREATE INDEX ON doc_embedding USING hnsw (embedding vector_cosine_ops);*/
 
 
 
@@ -133,10 +141,10 @@ CREATE TABLE doc_embedding AS
 SELECT document_id, l2_normalize(avg(embedding)) AS embedding   -- l2_normalize needs pgvector 0.7+
 FROM pages GROUP BY document_id;
 
-ALTER TABLE doc_embedding
-    ALTER COLUMN embedding TYPE vector(384);
+ALTER TABLE doc_embedding ALTER COLUMN embedding TYPE vector(384);
 
 CREATE INDEX ON doc_embedding USING hnsw (embedding vector_cosine_ops);
+
 -- top 5 neighbors per document
 CREATE TABLE doc_neighbors AS
 SELECT d.document_id, n.document_id AS neighbor_id, n.dist, n.rank
@@ -163,15 +171,7 @@ order by 1, 4
 select count( * ) from pages 
 
 
--- document embeddings
-CREATE TABLE doc_embedding AS
-SELECT document_id, l2_normalize(avg(embedding)) AS embedding   -- l2_normalize needs pgvector 0.7+
-FROM pages GROUP BY document_id;
 
-ALTER TABLE doc_embedding
-    ALTER COLUMN embedding TYPE vector(384);
-
-CREATE INDEX ON doc_embedding USING hnsw (embedding vector_cosine_ops);
 -- top 5 neighbors per document
 CREATE TABLE doc_neighbors AS
 SELECT d.document_id, n.document_id AS neighbor_id, n.dist, n.rank
