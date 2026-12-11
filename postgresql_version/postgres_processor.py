@@ -106,7 +106,7 @@ def init_db(
         CREATE TABLE IF NOT EXISTS categories (
             id    SERIAL PRIMARY KEY,
             label TEXT, 
-            color varchars
+            color varchar
         )
     """)
 
@@ -128,14 +128,26 @@ def init_db(
                         status          TEXT NOT NULL DEFAULT 'pending',  -- 'pending', 'processing', 'done', 'error'
                         error_msg       TEXT,
                         created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        UNIQUE (page_id, step)                 -- idempotent: can't enqueue same page+step twice
+                        updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP --,
+                        --UNIQUE (page_id, step)                 -- idempotent: can't enqueue same page+step twice
                     )
                 """)
     
     cur.execute( """
                     CREATE INDEX if not exists idx_queue_pending ON pipeline_queue (step, status) 
                     WHERE status = 'pending'
+                """)
+
+    cur.execute( """
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_queue_page_step
+                    ON pipeline_queue (page_id, step)
+                    WHERE page_id IS NOT NULL;
+                """)
+
+    cur.execute( """
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_queue_document_step
+                    ON pipeline_queue (document_id, step)
+                    WHERE page_id IS NULL;
                 """)
 
     cur.execute(""" 
@@ -149,14 +161,14 @@ def init_db(
                                 FROM documents d
                                 WHERE NOT EXISTS (SELECT 1 FROM pages p WHERE p.document_id = d.id)
                                 ON CONFLICT (document_id, step) WHERE page_id IS NULL
-                                DO NOTHING;
+                                DO NOTHING;     
 
                                 -- Page-level: extract_text
                                 INSERT INTO pipeline_queue (document_id, page_id, step)
                                 SELECT p.document_id, p.id, 'extract_text'
                                 FROM pages p
                                 WHERE p.extracted_text IS NULL
-                                ON CONFLICT ( page_id, step) WHERE page_id IS NOT NULL
+                                ON CONFLICT (page_id, step) WHERE page_id IS NOT NULL
                                 DO NOTHING;
 
                                 -- Page-level: embed
@@ -165,7 +177,7 @@ def init_db(
                                 FROM pages p
                                 WHERE p.extracted_text IS NOT NULL
                                 AND p.embedding IS NULL
-                                ON CONFLICT ( page_id, step) WHERE page_id IS NOT NULL
+                                ON CONFLICT (page_id, step) WHERE page_id IS NOT NULL
                                 DO NOTHING;
                             END;
                             $$;

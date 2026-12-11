@@ -35,25 +35,25 @@ def get_db_connection(
 def init_db(
 ) -> PGConnection:
     """Connect to a PostgreSQL database and set up tables."""
-    conn = get_db_connection()
-    cur = conn.cursor()
+    # conn = get_db_connection()
+    # cur = conn.cursor()
         
-    cur.execute("""
-            CREATE TABLE if not exists page_terms_llm (
-                page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
-                term_id INTEGER NOT NULL REFERENCES terms(id),
-                count INTEGER NOT NULL,  -- term frequency on this page
-                PRIMARY KEY (page_id, term_id)
-            );
-        """)
-    cur.execute("""
-            CREATE INDEX if not exists idx_page_terms_page ON page_terms_llm(page_id);
-        """)    
-    cur.execute("""
-            CREATE INDEX if not exists idx_page_terms_term ON page_terms_llm(term_id);    
-        """)
-    conn.commit()
-    cur.close()
+    # cur.execute("""
+    #         CREATE TABLE if not exists page_terms_llm (
+    #             page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    #             term_id INTEGER NOT NULL REFERENCES terms(id),
+    #             count INTEGER NOT NULL,  -- term frequency on this page
+    #             PRIMARY KEY (page_id, term_id)
+    #         );
+    #     """)
+    # cur.execute("""
+    #         CREATE INDEX if not exists idx_page_terms_page ON page_terms_llm(page_id);
+    #     """)    
+    # cur.execute("""
+    #         CREATE INDEX if not exists idx_page_terms_term ON page_terms_llm(term_id);    
+    #     """)
+    # conn.commit()
+    # cur.close()
     print(f"✅ Database ready")
     return conn
 
