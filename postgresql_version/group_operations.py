@@ -253,5 +253,5 @@ if __name__ == "__main__":
     #populate_embeddings( conn )
     reduce_dimensionality_umap(conn)
     cluster_points( conn )
-    label_categories( conn )
+    #label_categories( conn ) # there is a sql statement for this now
     conn.close()
