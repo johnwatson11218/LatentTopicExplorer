@@ -138,10 +138,12 @@ class Category:
         if self.documents == []:
             cur = conn.cursor()
             sql = """
-                        select d.id, d.filename, d.file_size, d.inserted_at, d.embedding, d.size, d.logically_deleted, d.total_terms, d.total_pages, dcoords.x, dcoords.y, dc.color
-                        from documents  d, document_categories dc , document_coordinates dcoords
+                        select d.id, d.filename, d.file_size, d.inserted_at, d.embedding, d.size, d.logically_deleted, d.total_terms, d.total_pages, dcoords.x, dcoords.y, c.color
+                        from documents  d, document_categories dc , document_coordinates dcoords, categories c
                         where 
-                        d.id = dc.document_id 
+                        c.id = dc.category_id
+                        and d.logically_deleted is false
+                        and d.id = dc.document_id 
                         and dc.category_id = %s 
                         and d.id = dcoords.document_id
             """
