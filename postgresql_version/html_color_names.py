@@ -269,7 +269,7 @@ if __name__ == "__main__":
     for i in range( len( ids )):
         id = ids[i]
         color = colors[ i % len( colors )]    
-        cur.execute( "update document_categories set color = %s where category_id = %s ", ( color, id, ))
+        cur.execute( "update categories set color = %s where id = %s ", ( color, id, ))
     conn.commit()
     cur.close()
     conn.close()

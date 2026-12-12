@@ -719,9 +719,9 @@ for i in range( 5 ):
     rows = claim_batch(conn, 'split', 100 )
     [ split_pdf_file_and_extract_text( document_id, conn ) for document_id in rows  ]
     
-    # rows = claim_batch( conn , 'embed', 5000 )
-    # print( f"number for embed text {len( rows )}")
-    # [ embed_single_page( page_id, conn ) for page_id in rows ]
+    rows = claim_batch( conn , 'embed', 5000 )
+    print( f"number for embed text {len( rows )}")
+    [ embed_single_page( page_id, conn ) for page_id in rows ]
     
     conn.close()
     

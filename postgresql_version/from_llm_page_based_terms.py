@@ -35,8 +35,8 @@ def get_db_connection(
 def init_db(
 ) -> PGConnection:
     """Connect to a PostgreSQL database and set up tables."""
-    # conn = get_db_connection()
-    # cur = conn.cursor()
+    conn = get_db_connection()
+    #cur = conn.cursor()
         
     # cur.execute("""
     #         CREATE TABLE if not exists page_terms_llm (
