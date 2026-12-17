@@ -2,19 +2,17 @@ import psycopg2
 from psycopg2.extensions import connection as PGConnection
 from pgvector.psycopg2 import register_vector
 from psycopg2.extras import execute_values
-import os
+
 from pypdf import PdfReader
-import io
+
 import re
-import nltk
+
 from nltk.stem import PorterStemmer
 from nltk.corpus import stopwords
-from collections import Counter, defaultdict
+from collections import Counter
 from functools import lru_cache
-from sentence_transformers import SentenceTransformer
+
 import numpy as np
-import umap
-import hdbscan
 
 def get_db_connection( 
     host: str = 'localhost',
@@ -194,7 +192,7 @@ def get_minmax_page_ids( conn ):
     cur.execute("SELECT min(id), max(id) from pages ")
     result = cur.fetchone()
     if not result or not result[0]:
-        (0,0)
+        return (0,0)
     cur.close()
     
     return (result[0], result[1])
