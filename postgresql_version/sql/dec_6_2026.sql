@@ -304,3 +304,139 @@ update categories c set label =  labels.label
 from labels
 where c.id = labels.category_id
 
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+create table pg_page_tokens as select p.id,   to_tsvector( 'english', p.extracted_text )  tokens   from pages p --limit 20000 
+
+
+select count( * ) from pg_page_tokens;
+
+
+with ls as ( SELECT p.id AS page_id, u.lexeme AS term, cardinality(u.positions) AS count
+FROM pg_page_tokens p
+CROSS JOIN LATERAL unnest(p.tokens) AS u(lexeme, positions, weights) )
+select * from ls ; -- C == 49_593_880
+
+
+
+-- create a new table like terms that is pg_terms and is created using the bulk insert in 1.) below.
+
+-- 1. Ensure all lexemes exist in `terms`
+--INSERT INTO terms (term)
+create table pg_terms as 
+SELECT DISTINCT u.lexeme
+FROM pg_page_tokens p
+CROSS JOIN LATERAL unnest(p.tokens) AS u(lexeme, positions, weights)
+
+alter table pg_terms add column id integer generated always as identity primary key;
+--ON CONFLICT (term) DO NOTHING;
+
+select count( * ) from pg_terms --> 1_566_813
+select count( * ) from terms --> 403_155
+
+-- against pg_page_terms, rolling up to pg_document_terms, rolling up to pg_category_terms ( although this exists as CTE )
+-- 2. Populate `page_terms` with per-page counts
+--INSERT INTO page_terms (page_id, term_id, count)
+create table pg_page_terms as 
+SELECT
+    p.id AS page_id,
+    t.id AS term_id,
+    cardinality(u.positions) AS count
+FROM pg_page_tokens p
+CROSS JOIN LATERAL unnest(p.tokens) AS u(lexeme, positions, weights)
+JOIN pg_terms t ON t.lexeme = u.lexeme
+--ON CONFLICT (page_id, term_id) DO UPDATE SET count = EXCLUDED.count;
+
+
+
+select count( * ) from pg_page_terms --> 49_593_880
+select count(*  ) from page_terms_llm; --> 20_952_738
+
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+	--insert into document_terms ( document_id, term_id, page_count, raw_count )  
+
+			create table pg_document_terms as
+						 select p.document_id as doc_id, ptl.term_id as term_id, count( ptl.page_id ) as page_count, sum( ptl.count ) as raw_count
+						 from pg_page_terms ptl, pages p 
+						 where 
+						 	p.id = ptl.page_id 
+							 group by p.document_id, ptl.term_id
+
+
+
+WITH category_term_counts AS (
+    SELECT
+        dc.category_id,
+        dt.term_id,
+        t.lexeme as term ,
+        SUM(dt.raw_count)::float AS term_count
+    FROM document_categories dc
+    JOIN pg_document_terms dt
+        ON dt.doc_id = dc.document_id
+    JOIN pg_terms t
+        ON t.id = dt.term_id
+    WHERE dc.category_id >= 0
+    GROUP BY dc.category_id, dt.term_id, t.lexeme
+),
+category_totals AS (
+    SELECT
+        category_id,
+        SUM(term_count) AS total_terms
+    FROM category_term_counts
+    GROUP BY category_id
+),
+scored_terms AS (
+    SELECT
+        ctc.category_id,
+        ctc.term,
+
+		
+        (
+            ctc.term_count / NULLIF(ct.total_terms, 0)
+        ) * LN(
+            (
+                (SELECT COUNT(DISTINCT category_id)
+                 FROM document_categories
+                 WHERE category_id >= 0) + 1.0
+            ) /
+            (
+                COUNT(*) OVER (PARTITION BY ctc.term) + 1.0
+            )
+        ) /*
+		
+		(1.0 + LN(ctc.term_count)) *
+LN(
+    (
+        (SELECT COUNT(DISTINCT category_id)
+         FROM document_categories
+         WHERE category_id >= 0) + 1.0
+    ) /
+    (
+        COUNT(*) OVER (PARTITION BY ctc.term) + 1.0
+    )
+) */ AS score
+    FROM category_term_counts ctc
+    JOIN category_totals ct
+        ON ct.category_id = ctc.category_id
+),
+ranked_terms AS (
+    SELECT
+        category_id,
+        term,
+        score,
+        ROW_NUMBER() OVER (
+            PARTITION BY category_id
+            ORDER BY score DESC
+        ) AS rank
+    FROM scored_terms
+),
+labels( category_id, label ) as ( select category_id , string_agg( term, '-' order by rank )  from ranked_terms where rank <=15 group by category_id ) 
+update categories c set label =  labels.label
+from labels
+where c.id = labels.category_id
+
+
+							 create table categories_snap_1 as select * from categories 
