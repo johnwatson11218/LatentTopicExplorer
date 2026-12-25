@@ -440,3 +440,12 @@ where c.id = labels.category_id
 
 
 							 create table categories_snap_1 as select * from categories 
+
+
+
+
+
+					SELECT ch,  COUNT(*) AS char_count FROM pg_page_tokens,
+     				LATERAL unnest(tokens) AS u(lexeme, positions, weights),
+     				LATERAL regexp_split_to_table(u.lexeme, '') AS ch
+					GROUP BY ch order by count(  * ) desc ;
