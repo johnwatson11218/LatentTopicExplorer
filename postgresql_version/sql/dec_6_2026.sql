@@ -448,4 +448,20 @@ where c.id = labels.category_id
 					SELECT ch,  COUNT(*) AS char_count FROM pg_page_tokens,
      				LATERAL unnest(tokens) AS u(lexeme, positions, weights),
      				LATERAL regexp_split_to_table(u.lexeme, '') AS ch
-					GROUP BY ch order by count(  * ) desc ;
+GROUP BY ch order by count(  * ) desc ;
+------------------------------------------------------ sql to locate documents that contain cyrill chars ( for example using unicode point range ) --------------------------------------- 
+select * from documents d where d.id in ( 
+		select distinct( document_id )  from pages p where p.id in (
+					SELECT DISTINCT id  
+					FROM pg_page_tokens,
+					     LATERAL unnest(tokens) AS u(lexeme, positions, weights)
+					WHERE u.lexeme ~  '[\u0400-\u04FF]'
+			) 
+) 
+
+
+select * from documents d where d.id in ( select document_id from document_categories dc where dc.category_id = 27 )
+
+
+'[^[:ascii:]]' -- at least one non ascii char
+'[\u0400-\u04FF]' -- cyrillic unicode point range
