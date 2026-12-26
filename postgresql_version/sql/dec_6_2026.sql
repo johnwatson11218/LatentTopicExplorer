@@ -451,17 +451,29 @@ where c.id = labels.category_id
 GROUP BY ch order by count(  * ) desc ;
 ------------------------------------------------------ sql to locate documents that contain cyrill chars ( for example using unicode point range ) --------------------------------------- 
 select * from documents d where d.id in ( 
-		select distinct( document_id )  from pages p where p.id in (
-					SELECT DISTINCT id  
+		select  document_id , count( p.id )  from pages p where p.id in (
+					SELECT  distinct id
 					FROM pg_page_tokens,
 					     LATERAL unnest(tokens) AS u(lexeme, positions, weights)
 					WHERE u.lexeme ~  '[\u0400-\u04FF]'
-			) 
+			) group by document_id order by count( p.id ) desc  
 ) 
 
 
 select * from documents d where d.id in ( select document_id from document_categories dc where dc.category_id = 27 )
 
+select u.lexeme, u.position, p.* from pages p, pg_page_tokens ppt, lateral unnest( tokens ) as u( lexeme, position, weights ) where p.document_id = 88 and p.id = ppt.id 
+and u.lexeme ~ '[\u0400-\u04FF]'
+
+
+
+
 
 '[^[:ascii:]]' -- at least one non ascii char
 '[\u0400-\u04FF]' -- cyrillic unicode point range
+'^[\u0400-\u04FF]+$'    -- entirely Cyrillic
+
+
+select * from pages p, pg_page_tokens ppt, lateral unnest( tokens ) as u( lexeme, position, weights )
+where p.document_id = 88  and u.lexeme ~ '[^[\u0400-\u04FF]+$]'
+and ppt.id = p.id order by p.page_number
